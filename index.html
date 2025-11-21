@@ -1,0 +1,611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Gali's Label Maker</title>
+    
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;700&family=Indie+Flower&family=Sacramento&family=Varela+Round&display=swap" rel="stylesheet">
+    
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              gali: {
+                dark: '#1A2825',    // Deep Pine / Near Black
+                base: '#2F4842',    // Deep Forest Green
+                light: '#5C7A70',   // Muted Moss
+                cream: '#F2E8CF',   // Antique Cream
+                pink: '#E0B1CB',    // Dusty Rose
+                pop: '#BC4749',     // Vintage Red
+              },
+              paper: {
+                white: '#ffffff',
+                yellow: '#fef9c3',
+                pink: '#fce7f3',
+                blue: '#e0f2fe',
+                mint: '#dcfce7'
+              }
+            },
+            fontFamily: {
+              mono: ['Courier New', 'Courier', 'monospace'],
+              rounded: ['"Varela Round"', 'sans-serif'],
+              hand: ['"Indie Flower"', 'cursive'],
+              script: ['"Sacramento"', 'cursive'],
+            },
+            boxShadow: {
+              'soft-xl': '10px 10px 0px 0px rgba(26, 40, 37, 0.2)',
+              'soft-md': '5px 5px 0px 0px rgba(26, 40, 37, 0.15)',
+              'inner-soft': 'inset 2px 2px 8px rgba(0,0,0,0.2)',
+            }
+          },
+        },
+      }
+    </script>
+    <style>
+      body {
+        background-color: #d6ccc2; 
+        overflow: hidden; 
+        margin: 0;
+      }
+      .texture-wood {
+        background-image: url("data:image/svg+xml,%3Csvg width='100' height='100' viewBox='0 0 100 100' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.6' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.08'/%3E%3C/svg%3E");
+      }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://aistudiocdn.com/react@^19.2.0",
+    "react-dom/": "https://aistudiocdn.com/react-dom@^19.2.0/",
+    "react/": "https://aistudiocdn.com/react@^19.2.0/",
+    "lucide-react": "https://aistudiocdn.com/lucide-react@^0.554.0"
+  }
+}
+</script>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { useState, useRef, useEffect, useCallback, forwardRef, useImperativeHandle } = React;
+
+      // --- ICONS ---
+      const IconTrash2 = ({ size = 24, className = "" }) => (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line>
+        </svg>
+      );
+      const IconPrinter = ({ size = 24, className = "" }) => (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect>
+        </svg>
+      );
+      const IconPalette = ({ size = 24, className = "" }) => (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <circle cx="13.5" cy="6.5" r=".5"></circle><circle cx="17.5" cy="10.5" r=".5"></circle><circle cx="8.5" cy="7.5" r=".5"></circle><circle cx="6.5" cy="12.5" r=".5"></circle><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.093 0-.922.75-1.688 1.688-1.688H19c1.657 0 3-1.343 3-3s-1.343-3-3-3c-1 0-2.007 1.007-2.007 2.007v.008"></path>
+        </svg>
+      );
+      const IconSticker = ({ size = 24, className = "" }) => (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+            <path d="M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z" /><path d="M15 3v6h6" />
+        </svg>
+      );
+      const IconX = ({ size = 24, className = "" }) => (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+          <line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line>
+        </svg>
+      );
+
+      // --- COMPONENTS ---
+
+      // 1. CanvasEditor
+      const CanvasEditor = forwardRef(({ color, paperColor, width, height, disabled }, ref) => {
+        const canvasRef = useRef(null);
+        const [isDrawing, setIsDrawing] = useState(false);
+        const lastPos = useRef(null);
+
+        useImperativeHandle(ref, () => ({
+          clearCanvas: () => {
+            const canvas = canvasRef.current;
+            const ctx = canvas?.getContext('2d');
+            if (canvas && ctx) {
+              ctx.clearRect(0, 0, canvas.width, canvas.height);
+              fillBackground(ctx, canvas.width, canvas.height);
+            }
+          },
+          getImageData: () => {
+            return canvasRef.current?.toDataURL('image/png') || '';
+          }
+        }));
+
+        const fillBackground = (ctx, w, h) => {
+          ctx.fillStyle = paperColor;
+          ctx.fillRect(0, 0, w, h);
+          
+          // Grain
+          ctx.fillStyle = 'rgba(0,0,0,0.03)';
+          for(let i = 0; i < w; i+=3) {
+            if (i % 6 === 0) ctx.fillRect(i, 0, 1, h);
+          }
+          for(let j = 0; j < h; j+=3) {
+              if (j % 6 === 0) ctx.fillRect(0, j, w, 1);
+          }
+        };
+
+        useEffect(() => {
+          const canvas = canvasRef.current;
+          const ctx = canvas?.getContext('2d');
+          if (canvas && ctx) {
+              fillBackground(ctx, canvas.width, canvas.height);
+          }
+        }, [paperColor, width, height]);
+
+        useEffect(() => {
+          const canvas = canvasRef.current;
+          if (canvas) {
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext('2d');
+            if (ctx) {
+              ctx.lineCap = 'round';
+              ctx.lineJoin = 'round';
+              ctx.lineWidth = 5;
+              fillBackground(ctx, width, height);
+            }
+          }
+        }, [width, height]);
+
+        const getCoordinates = (event) => {
+          const canvas = canvasRef.current;
+          if (!canvas) return null;
+
+          const rect = canvas.getBoundingClientRect();
+          let clientX, clientY;
+
+          if ('touches' in event) {
+            clientX = event.touches[0].clientX;
+            clientY = event.touches[0].clientY;
+          } else {
+            clientX = event.clientX;
+            clientY = event.clientY;
+          }
+
+          return {
+            x: clientX - rect.left,
+            y: clientY - rect.top
+          };
+        };
+
+        const startDrawing = (e) => {
+          if (disabled) return;
+          e.preventDefault();
+          const coords = getCoordinates(e);
+          if (coords) {
+            setIsDrawing(true);
+            lastPos.current = coords;
+          }
+        };
+
+        const draw = (e) => {
+          if (!isDrawing || disabled) return;
+          e.preventDefault();
+
+          const coords = getCoordinates(e);
+          const canvas = canvasRef.current;
+          const ctx = canvas?.getContext('2d');
+
+          if (coords && ctx && lastPos.current) {
+            ctx.beginPath();
+            ctx.strokeStyle = color;
+            ctx.moveTo(lastPos.current.x, lastPos.current.y);
+            ctx.lineTo(coords.x, coords.y);
+            ctx.stroke();
+            lastPos.current = coords;
+          }
+        };
+
+        const stopDrawing = () => {
+          setIsDrawing(false);
+          lastPos.current = null;
+        };
+
+        return (
+          <canvas
+            ref={canvasRef}
+            className={`cursor-crosshair touch-none rounded-sm ${disabled ? 'opacity-90 cursor-not-allowed' : ''}`}
+            onMouseDown={startDrawing}
+            onMouseMove={draw}
+            onMouseUp={stopDrawing}
+            onMouseLeave={stopDrawing}
+            onTouchStart={startDrawing}
+            onTouchMove={draw}
+            onTouchEnd={stopDrawing}
+            style={{ width, height }}
+          />
+        );
+      });
+
+      // 2. LabelMaker
+      const LabelMaker = ({ onPrint }) => {
+        const [currentInk, setCurrentInk] = useState('#2f3e46');
+        const [currentPaper, setCurrentPaper] = useState('#ffffff');
+        const [isPrinting, setIsPrinting] = useState(false);
+        const [printingImage, setPrintingImage] = useState(null);
+        const canvasRef = useRef(null);
+
+        const LABEL_WIDTH = 280;
+        const LABEL_HEIGHT = 100;
+
+        const inkColors = [
+          { hex: '#2f3e46', name: 'Dark' },
+          { hex: '#e76f51', name: 'Red' },
+          { hex: '#2a9d8f', name: 'Teal' },
+          { hex: '#ffffff', name: 'White' }
+        ];
+
+        const paperColors = [
+          { hex: '#ffffff', name: 'White' },
+          { hex: '#fef9c3', name: 'Cream' },
+          { hex: '#fce7f3', name: 'Pink' },
+          { hex: '#e0f2fe', name: 'Blue' },
+          { hex: '#dcfce7', name: 'Mint' }
+        ];
+
+        const handleClear = () => {
+          canvasRef.current?.clearCanvas();
+        };
+
+        const handlePrint = () => {
+          if (isPrinting) return;
+          const imageData = canvasRef.current?.getImageData();
+          if (imageData) {
+            setIsPrinting(true);
+            setPrintingImage(imageData);
+            
+            setTimeout(() => {
+              onPrint(imageData);
+              setPrintingImage(null);
+              setIsPrinting(false);
+              handleClear();
+            }, 2500);
+          }
+        };
+
+        return (
+          <div className="relative select-none flex flex-col items-center">
+            
+            {/* Machine Body - Fixed Width 440px as per original request */}
+            <div className="bg-gali-base p-8 rounded-[2.5rem] shadow-soft-xl border-4 border-white/10 w-[440px] relative backdrop-blur-sm z-30">
+              
+              {/* Branding */}
+              <div className="flex flex-col items-center mb-6">
+                <div className="bg-gali-cream text-gali-dark font-script text-4xl px-8 py-1 rounded-full shadow-soft-md border border-gali-dark/10">
+                   Gali's Label Maker
+                </div>
+              </div>
+
+              {/* Screen */}
+              <div className="bg-gali-dark/20 p-4 rounded-3xl mb-6 shadow-inner-soft">
+                <div className="bg-transparent overflow-hidden rounded-lg shadow-sm relative mx-auto border-4 border-white/20" style={{ width: LABEL_WIDTH, height: LABEL_HEIGHT }}>
+                  <CanvasEditor 
+                    ref={canvasRef}
+                    color={currentInk}
+                    paperColor={currentPaper}
+                    width={LABEL_WIDTH}
+                    height={LABEL_HEIGHT}
+                    disabled={isPrinting}
+                  />
+                  {isPrinting && (
+                    <div className="absolute inset-0 bg-white/50 flex items-center justify-center text-gali-dark font-mono font-bold tracking-widest animate-pulse">
+                      PRINTING...
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Controls */}
+              <div className="bg-white/10 rounded-3xl p-4 backdrop-blur-md shadow-sm border border-white/20">
+                  
+                  <div className="flex justify-between gap-2 mb-4">
+                      {/* Ink */}
+                      <div className="flex-1">
+                          <div className="text-xs font-rounded font-bold text-gali-cream/80 mb-2 uppercase tracking-wider ml-1 flex items-center gap-1">
+                              <IconPalette size={12}/> Ink Color
+                          </div>
+                          <div className="flex gap-1 bg-gali-dark/20 p-1.5 rounded-2xl justify-center shadow-inner-soft flex-wrap">
+                              {inkColors.map((c) => (
+                                  <button
+                                      key={c.hex}
+                                      onClick={() => setCurrentInk(c.hex)}
+                                      className={`w-6 h-6 rounded-full shadow-sm transition-all hover:scale-110 ${currentInk === c.hex ? 'ring-2 ring-white scale-110 shadow-md' : 'opacity-70'}`}
+                                      style={{ backgroundColor: c.hex }}
+                                      title={`Ink: ${c.name}`}
+                                  />
+                              ))}
+                          </div>
+                      </div>
+
+                      {/* Paper */}
+                      <div className="flex-1">
+                          <div className="text-xs font-rounded font-bold text-gali-cream/80 mb-2 uppercase tracking-wider ml-1 flex items-center gap-1">
+                              <IconSticker size={12}/> Paper Color
+                          </div>
+                          <div className="flex gap-1 bg-gali-dark/20 p-1.5 rounded-2xl justify-center shadow-inner-soft flex-wrap">
+                              {paperColors.map((c) => (
+                                  <button
+                                      key={c.hex}
+                                      onClick={() => !isPrinting && setCurrentPaper(c.hex)}
+                                      className={`w-6 h-6 rounded-full shadow-sm transition-all hover:scale-110 border border-black/5 ${currentPaper === c.hex ? 'ring-2 ring-white scale-110 shadow-md' : 'opacity-70'}`}
+                                      style={{ backgroundColor: c.hex }}
+                                      title={`Paper: ${c.name}`}
+                                      disabled={isPrinting}
+                                  />
+                              ))}
+                          </div>
+                      </div>
+                  </div>
+
+                  {/* Actions */}
+                  <div className="grid grid-cols-4 gap-3">
+                      <button 
+                          onClick={handleClear}
+                          disabled={isPrinting}
+                          className="col-span-1 bg-gali-pink hover:bg-pink-300 text-gali-dark/80 rounded-2xl py-3 flex items-center justify-center shadow-soft-md active:translate-y-1 transition-all disabled:opacity-50 group"
+                          title="Clear Canvas"
+                      >
+                          <IconTrash2 size={22} className="group-hover:rotate-12 transition-transform"/>
+                      </button>
+                      
+                      <button 
+                          onClick={handlePrint}
+                          disabled={isPrinting}
+                          className="col-span-3 bg-gali-cream hover:bg-white text-gali-dark font-rounded font-bold text-sm uppercase tracking-widest rounded-2xl py-3 flex items-center justify-center shadow-soft-md active:translate-y-1 transition-all disabled:opacity-50 group"
+                      >
+                          <IconPrinter size={18} className="mr-2 group-hover:animate-bounce" />
+                          PRINT LABEL
+                      </button>
+                  </div>
+              </div>
+            </div>
+
+            {/* Slot & Animation */}
+            <div className="absolute top-[125px] right-[-20px] w-full h-[120px] pointer-events-none overflow-visible z-10">
+                <div className="absolute right-4 top-[10px] bottom-[10px] w-8 bg-black/20 rounded-l-md z-20 blur-[2px]"></div>
+                
+                <div 
+                   className="absolute right-[24px] top-2 h-[100px] shadow-xl origin-right transition-transform ease-linear rounded-l-sm"
+                   style={{
+                      width: `${LABEL_WIDTH}px`,
+                      transform: isPrinting ? `translateX(105%)` : `translateX(0%)`,
+                      transitionDuration: '2.5s',
+                      opacity: isPrinting ? 1 : 0, 
+                      backgroundImage: printingImage ? `url(${printingImage})` : 'none',
+                      backgroundSize: 'contain',
+                      zIndex: 10
+                   }}
+                >
+                   <div className="absolute left-[-4px] top-0 bottom-0 w-[4px] bg-white" style={{ 
+                      maskImage: 'radial-gradient(circle at left, transparent 2.5px, black 2.5px)',
+                      maskSize: '100% 10px',
+                      WebkitMaskImage: 'radial-gradient(circle at left, transparent 2.5px, black 2.5px)',
+                      WebkitMaskSize: '100% 10px'
+                   }}></div>
+                </div>
+            </div>
+          </div>
+        );
+      };
+
+      // 3. DraggableLabel
+      const DraggableLabel = ({ label, onMouseDown, onDelete, zIndex }) => {
+        return (
+          <div
+            onMouseDown={(e) => onMouseDown(e, label.id)}
+            className="absolute group cursor-move select-none touch-none"
+            style={{
+              left: label.x,
+              top: label.y,
+              transform: `rotate(${label.rotation}deg)`,
+              zIndex: zIndex,
+            }}
+          >
+            <div className="relative transition-transform hover:scale-[1.02] active:scale-[0.98]">
+              <img 
+                src={label.imageUrl} 
+                alt="Custom Label" 
+                className="shadow-md pointer-events-none"
+                style={{ maxWidth: 'none' }} 
+              />
+
+              {/* Edges */}
+              <div 
+                  className="absolute left-[-3px] top-0 bottom-0 w-[4px] bg-white pointer-events-none" 
+                  style={{ 
+                      maskImage: 'radial-gradient(circle at left, transparent 2px, black 2px)',
+                      maskSize: '100% 8px',
+                      WebkitMaskImage: 'radial-gradient(circle at left, transparent 2px, black 2px)',
+                      WebkitMaskSize: '100% 8px'
+                  }}
+              />
+              <div 
+                  className="absolute right-[-3px] top-0 bottom-0 w-[4px] bg-white pointer-events-none" 
+                  style={{ 
+                      maskImage: 'radial-gradient(circle at right, transparent 2px, black 2px)',
+                      maskSize: '100% 8px',
+                      WebkitMaskImage: 'radial-gradient(circle at right, transparent 2px, black 2px)',
+                      WebkitMaskSize: '100% 8px'
+                  }}
+              />
+              
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onDelete(label.id);
+                }}
+                className="absolute -top-3 -right-3 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity shadow-sm scale-75 hover:scale-100"
+              >
+                <IconX size={12} />
+              </button>
+            </div>
+          </div>
+        );
+      };
+
+      // 4. App
+      const App = () => {
+        const [labels, setLabels] = useState([]);
+        const [dragState, setDragState] = useState({ isDragging: false, labelId: null, offset: { x: 0, y: 0 } });
+
+        const generateId = () => Math.random().toString(36).substr(2, 9);
+
+        const handlePrint = (imageUrl) => {
+          const machineEl = document.getElementById('machine-container');
+          
+          if (machineEl) {
+              const rect = machineEl.getBoundingClientRect();
+              // Alignment Math:
+              // Machine Body Width: 440px.
+              // Label Right Edge inside Machine: 24px from Right.
+              // Label Width: 280px.
+              // Label Left inside Machine = 440 - 24 - 280 = 136px from Left.
+              // Translation: 105% of 280 = 294px.
+              // Final Label Left relative to Machine Left = 136 + 294 = 430px.
+              // Machine Right Edge relative to Machine Left = 440px.
+              // Difference: 440 - 430 = 10px.
+              // So the Label Left is at Machine Right - 10px.
+              // Therefore startX = rect.right - 10.
+              
+              const startX = rect.right - 10; 
+              const startY = rect.top + 133;
+
+              const newLabel = {
+                id: generateId(),
+                imageUrl,
+                x: startX,
+                y: startY,
+                rotation: 0,
+                createdAt: Date.now(),
+              };
+
+              setLabels((prev) => [...prev, newLabel]);
+          } else {
+              const newLabel = {
+                id: generateId(),
+                imageUrl,
+                x: window.innerWidth / 2 + 220,
+                y: window.innerHeight / 2,
+                rotation: 0,
+                createdAt: Date.now(),
+              };
+              setLabels((prev) => [...prev, newLabel]);
+          }
+        };
+
+        const handleDelete = (id) => {
+          setLabels((prev) => prev.filter(l => l.id !== id));
+        };
+
+        const handleMouseDown = (e, id) => {
+          const label = labels.find(l => l.id === id);
+          if (label) {
+            setDragState({
+              isDragging: true,
+              labelId: id,
+              offset: {
+                x: e.clientX - label.x,
+                y: e.clientY - label.y
+              }
+            });
+            
+            setLabels(prev => {
+              const others = prev.filter(l => l.id !== id);
+              return [...others, label];
+            });
+          }
+        };
+
+        const handleMouseMove = useCallback((e) => {
+          if (dragState.isDragging && dragState.labelId) {
+            setLabels(prev => prev.map(l => {
+              if (l.id === dragState.labelId) {
+                return {
+                  ...l,
+                  x: e.clientX - dragState.offset.x,
+                  y: e.clientY - dragState.offset.y
+                };
+              }
+              return l;
+            }));
+          }
+        }, [dragState]);
+
+        const handleMouseUp = useCallback(() => {
+          setDragState({ isDragging: false, labelId: null, offset: { x: 0, y: 0 } });
+        }, []);
+
+        useEffect(() => {
+          if (dragState.isDragging) {
+            window.addEventListener('mousemove', handleMouseMove);
+            window.addEventListener('mouseup', handleMouseUp);
+          } else {
+            window.removeEventListener('mousemove', handleMouseMove);
+            window.removeEventListener('mouseup', handleMouseUp);
+          }
+          return () => {
+            window.removeEventListener('mousemove', handleMouseMove);
+            window.removeEventListener('mouseup', handleMouseUp);
+          };
+        }, [dragState.isDragging, handleMouseMove, handleMouseUp]);
+
+        return (
+          <div className="w-screen h-screen flex flex-col overflow-hidden texture-wood relative">
+            
+            <div className="absolute bottom-4 left-4 text-gali-dark/50 font-hand text-lg z-0 pointer-events-none">
+              <p>Gali's Label Studio</p>
+              <p>Draw, print, and arrange on your desk.</p>
+            </div>
+
+            <div className="absolute inset-0 z-0">
+                {labels.map((label, index) => (
+                  <DraggableLabel
+                    key={label.id}
+                    label={label}
+                    onMouseDown={handleMouseDown}
+                    onDelete={handleDelete}
+                    zIndex={index + 10}
+                  />
+                ))}
+            </div>
+
+            <div className="relative z-50 flex items-center justify-center h-full pointer-events-none">
+              <div 
+                id="machine-container"
+                className="pointer-events-auto transform transition-transform duration-300"
+              >
+                <LabelMaker onPrint={handlePrint} />
+              </div>
+            </div>
+
+          </div>
+        );
+      };
+
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<App />);
+    </script>
+</body>
+</html>
